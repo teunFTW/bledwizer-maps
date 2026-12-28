@@ -4,6 +4,10 @@ on:
   schedule:
     # the fifth of every month, at night
     - cron: '17 2 5 * *'
+  # other choices or another way of making them give other maps
+  push:
+    branches: [main]
+    paths: ['choices.json', '*.py', 'roads/**', 'package-lock.json', '.github/workflows/maps.yml']
   workflow_dispatch:
 
 permissions:
