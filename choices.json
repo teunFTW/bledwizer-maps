@@ -1,0 +1,4 @@
+[
+  {"id": "nederland", "name": "Nederland", "countries": ["nederland"]},
+  {"id": "nederland-belgie", "name": "Nederland + België", "countries": ["nederland", "belgie"]}
+]
