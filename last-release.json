@@ -1,15 +1,28 @@
 {
- "built": "20261227T160918Zf43acbe1",
- "recipe": "f43acbe13ded4085a39f67c24ec5120f16a0fa0090cfd4b39907aa0102d256b5",
+ "built": "20261227T160929Z8174ae11",
+ "recipe": "8174ae112f18ccebaf357e656577d54a0f37a3ae4139d1fcdf1b4ad881f0b2fe",
  "sources": [
+  "baden-wuerttemberg.20261227T160732Zdbb7cb19",
+  "bayern.20261227T160742Z760fb156",
   "belgie.20261227T160918Z8b357ee6",
-  "nederland.20261227T160901Z932fe970"
+  "berlin-brandenburg.20261227T160756Zccea748a",
+  "hessen.20261227T160801Z3c48697c",
+  "luxembourg.20261227T160929Z3749532c",
+  "mecklenburg-vorpommern.20261227T160808Zae729d31",
+  "nederland.20261227T160901Z932fe970",
+  "niedersachsen-bremen.20261227T160811Zbd3e7335",
+  "nordrhein-westfalen.20261227T160822Z0e8ef505",
+  "rheinland-pfalz-saarland.20261227T160835Z66fc703a",
+  "sachsen-anhalt.20261227T160849Z4262250e",
+  "sachsen.20261227T160843Z9a068498",
+  "schleswig-holstein-hamburg.20261227T160853Z40d5c0f7",
+  "thueringen.20261227T160857Za4f796cb"
  ],
  "regions": [
   {
    "id": "nederland",
    "country": "nl",
-   "built": "20261227T160918Zf43acbe1",
+   "built": "20261227T160929Z8174ae11",
    "bbox": [
     3.3,
     50.7,
@@ -34,17 +47,22 @@
    "extraFiles": [
     {
      "name": "roads.bin",
-     "bytes": 23024596
+     "bytes": 23024423
+    },
+    {
+     "name": "relief.pmtiles",
+     "bytes": 6342851
     }
    ],
    "replaces": [
-    "nederland-belgie"
+    "nederland-belgie",
+    "nederland-belgie-luxemburg-duitsland"
    ]
   },
   {
    "id": "nederland-belgie",
    "country": "nl,be",
-   "built": "20261227T160918Zf43acbe1",
+   "built": "20261227T160929Z8174ae11",
    "bbox": [
     2.5,
     49.4,
@@ -75,7 +93,11 @@
    "extraFiles": [
     {
      "name": "roads.bin",
-     "bytes": 31624001
+     "bytes": 31624127
+    },
+    {
+     "name": "relief.pmtiles",
+     "bytes": 9119391
     },
     {
      "name": "belgie.search.sqlite",
@@ -83,7 +105,188 @@
     }
    ],
    "replaces": [
-    "nederland"
+    "nederland",
+    "nederland-belgie-luxemburg-duitsland"
+   ]
+  },
+  {
+   "id": "nederland-belgie-luxemburg-duitsland",
+   "country": "nl,be,lu,de",
+   "built": "20261227T160929Z8174ae11",
+   "bbox": [
+    2.5,
+    47.2,
+    15.1,
+    55.1
+   ],
+   "boxes": [
+    [
+     3.3,
+     50.7,
+     7.3,
+     53.6
+    ],
+    [
+     2.5,
+     49.4,
+     6.5,
+     51.6
+    ],
+    [
+     5.7,
+     49.4,
+     6.6,
+     50.2
+    ],
+    [
+     7.4,
+     47.5,
+     10.6,
+     49.9
+    ],
+    [
+     8.9,
+     47.2,
+     13.9,
+     50.6
+    ],
+    [
+     11.2,
+     51.3,
+     14.8,
+     53.6
+    ],
+    [
+     7.7,
+     49.3,
+     10.3,
+     51.7
+    ],
+    [
+     10.5,
+     53.0,
+     14.5,
+     54.8
+    ],
+    [
+     6.6,
+     51.2,
+     11.7,
+     54.0
+    ],
+    [
+     5.8,
+     50.3,
+     9.5,
+     52.6
+    ],
+    [
+     6.0,
+     48.9,
+     8.6,
+     51.0
+    ],
+    [
+     11.8,
+     50.1,
+     15.1,
+     51.7
+    ],
+    [
+     10.5,
+     50.9,
+     13.2,
+     53.1
+    ],
+    [
+     7.8,
+     53.3,
+     11.4,
+     55.1
+    ],
+    [
+     9.8,
+     50.2,
+     12.7,
+     51.7
+    ]
+   ],
+   "mapBytes": 3267371416,
+   "poisBytes": 102622520,
+   "routingBytes": 8241223680,
+   "routingGzBytes": 3425165182,
+   "name": "Nederland + België + Luxemburg + Duitsland",
+   "searchBytes": 457310208,
+   "searchFormat": 2,
+   "extraFiles": [
+    {
+     "name": "roads.bin",
+     "bytes": 36194368
+    },
+    {
+     "name": "relief.pmtiles",
+     "bytes": 39047201
+    },
+    {
+     "name": "belgie.search.sqlite",
+     "bytes": 260571136
+    },
+    {
+     "name": "luxembourg.search.sqlite",
+     "bytes": 15466496
+    },
+    {
+     "name": "baden-wuerttemberg.search.sqlite",
+     "bytes": 221708288
+    },
+    {
+     "name": "bayern.search.sqlite",
+     "bytes": 322895872
+    },
+    {
+     "name": "berlin-brandenburg.search.sqlite",
+     "bytes": 108331008
+    },
+    {
+     "name": "hessen.search.sqlite",
+     "bytes": 158138368
+    },
+    {
+     "name": "mecklenburg-vorpommern.search.sqlite",
+     "bytes": 38141952
+    },
+    {
+     "name": "niedersachsen-bremen.search.sqlite",
+     "bytes": 294846464
+    },
+    {
+     "name": "nordrhein-westfalen.search.sqlite",
+     "bytes": 297992192
+    },
+    {
+     "name": "rheinland-pfalz-saarland.search.sqlite",
+     "bytes": 166789120
+    },
+    {
+     "name": "sachsen.search.sqlite",
+     "bytes": 94830592
+    },
+    {
+     "name": "sachsen-anhalt.search.sqlite",
+     "bytes": 76808192
+    },
+    {
+     "name": "schleswig-holstein-hamburg.search.sqlite",
+     "bytes": 71696384
+    },
+    {
+     "name": "thueringen.search.sqlite",
+     "bytes": 71106560
+    }
+   ],
+   "replaces": [
+    "nederland",
+    "nederland-belgie"
    ]
   }
  ]
