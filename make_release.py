@@ -9,6 +9,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from chargers import make_lists
+from cut_tiles import cut
 from join_maps import join_countries
 
 SOURCE = 'https://openwebmap.org/tiles/offline'
@@ -20,11 +22,15 @@ HERE = Path(__file__).parent
 PORT = 8012
 ENDINGS = {'.pmtiles': 'mapBytes', '.pois.pmtiles': 'poisBytes', '.routing.tar.gz': 'routingGzBytes', '.search.sqlite': 'searchBytes'}
 
-# raise this when the same source has to give another release
-RECIPE = 2
+# relief for the map, coarse enough to stay small
+RELIEF = 'https://download.mapterhorn.com/planet.pmtiles'
+RELIEF_ZOOM = 9
 
-# GitHub takes files up to 2 GiB
-LARGEST_FILE = 2 ** 31 - 1
+# raise this when the same source has to give another release
+RECIPE = 3
+
+# GitHub takes files up to 2 GiB. The app counts on exactly this size for all parts but the last
+PART_BYTES = 2_000_000_000
 
 
 def fetch(address, target, size=None):
@@ -93,6 +99,27 @@ def make_traffic_table(roads, table, built, work):
     unpacked.unlink()
 
 
+def split(file):
+    """
+    Cuts a file that is too large for GitHub into parts with a number behind their name
+
+    Arguments
+    ---------
+        - file (Path): the file, which makes way for its parts
+    """
+    size = file.stat().st_size
+    if size <= PART_BYTES:
+        return
+    with open(file, 'rb') as whole:
+        for number in range(-(-size // PART_BYTES)):
+            left = PART_BYTES
+            with open(file.with_name(f'{file.name}.{number}'), 'wb') as part:
+                while left and (piece := whole.read(min(left, 2 ** 23))):
+                    part.write(piece)
+                    left -= len(piece)
+    file.unlink()
+
+
 def main():
     """Makes a release: make_release.py <work folder> <target folder> <list of the last release, may be missing>"""
     work, target, last = (Path(argument) for argument in sys.argv[1:4])
@@ -103,7 +130,8 @@ def main():
     catalogue.unlink(missing_ok=True)
     fetch(f'{SOURCE}/regions.json', catalogue)
     offered = {region['id']: region for region in json.loads(catalogue.read_text(encoding='utf-8'))['regions']}
-    countries = {country: offered[country] for choice in choices for country in choice['countries']}
+    names = [[name for parts in choice['countries'].values() for name in parts] for choice in choices]
+    countries = {name: offered[name] for choice_names in names for name in choice_names}
     sources = sorted(f'{country}.{region["built"]}' for country, region in countries.items())
 
     # the same maps with the same choices are no news
@@ -113,23 +141,35 @@ def main():
         return
     built = max(region['built'] for region in countries.values())[:16] + recipe[:8]
 
-    for country, region in countries.items():
-        for ending, size in ENDINGS.items():
-            name = f'{country}.{region["built"]}{ending}'
-            fetch(f'{SOURCE}/{name}', work / name, region[size])
-
+    make_lists(target)
     regions = []
-    for choice in choices:
-        parts = [countries[country] for country in choice['countries']]
-        region = join_countries(work, parts, target, choice['id'], built)
+    for number, choice in enumerate(choices):
+        parts = [countries[name] for name in names[number]]
+        for part in parts:
+            for ending, size in ENDINGS.items():
+                name = f'{part["id"]}.{part["built"]}{ending}'
+                fetch(f'{SOURCE}/{name}', work / name, part[size])
+        region = join_countries(work, parts, target, choice['id'], ','.join(choice['countries']), built)
         stem = f'{choice["id"]}.{built}'
+
+        # room for the road data that is unpacked next
+        later = {name for choice_names in names[number + 1:] for name in choice_names}
+        for part in parts:
+            if part['id'] not in later:
+                for ending in ('.pmtiles', '.pois.pmtiles', '.routing.tar.gz'):
+                    (work / f'{part["id"]}.{part["built"]}{ending}').unlink()
         make_traffic_table(target / f'{stem}.routing.tar.gz', target / f'{stem}.roads.bin', built, work)
 
         # every country keeps its own search file, the first one as the main file
-        extras = [('roads.bin', target / f'{stem}.roads.bin')]
+        relief = target / f'{stem}.relief.pmtiles'
+        cut(RELIEF, relief, region['boxes'], 0, RELIEF_ZOOM)
+        extras = [('roads.bin', target / f'{stem}.roads.bin'), ('relief.pmtiles', relief)]
         for index, part in enumerate(parts):
             ending = 'search.sqlite' if index == 0 else f'{part["id"]}.search.sqlite'
-            shutil.copyfile(work / f'{part["id"]}.{part["built"]}.search.sqlite', target / f'{stem}.{ending}')
+            search = work / f'{part["id"]}.{part["built"]}.search.sqlite'
+            shutil.copyfile(search, target / f'{stem}.{ending}')
+            if part['id'] not in later:
+                search.unlink()
             if index > 0:
                 extras.append((ending, target / f'{stem}.{ending}'))
         regions.append({
@@ -140,9 +180,9 @@ def main():
             'extraFiles': [{'name': name, 'bytes': file.stat().st_size} for name, file in extras],
             'replaces': [other['id'] for other in choices if other is not choice],
         })
-    too_large = [file.name for file in target.iterdir() if file.stat().st_size > LARGEST_FILE]
-    if too_large:
-        raise SystemExit(f'too large for GitHub: {too_large}')
+        for file in list(target.glob(f'{stem}.*')):
+            split(file)
+        print(f'made {stem}, {shutil.disk_usage(target).free / 1e9:.0f} GB left', flush=True)
     release = {'built': built, 'recipe': recipe, 'sources': sources, 'regions': regions}
     (target / 'regions.json').write_text(json.dumps(release, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'made {built}')

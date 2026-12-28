@@ -1,4 +1,5 @@
 [
-  {"id": "nederland", "name": "Nederland", "countries": ["nederland"]},
-  {"id": "nederland-belgie", "name": "Nederland + België", "countries": ["nederland", "belgie"]}
+  {"id": "nederland", "name": "Nederland", "countries": {"nl": ["nederland"]}},
+  {"id": "nederland-belgie", "name": "Nederland + België", "countries": {"nl": ["nederland"], "be": ["belgie"]}},
+  {"id": "nederland-belgie-luxemburg-duitsland", "name": "Nederland + België + Luxemburg + Duitsland", "countries": {"nl": ["nederland"], "be": ["belgie"], "lu": ["luxembourg"], "de": ["baden-wuerttemberg", "bayern", "berlin-brandenburg", "hessen", "mecklenburg-vorpommern", "niedersachsen-bremen", "nordrhein-westfalen", "rheinland-pfalz-saarland", "sachsen", "sachsen-anhalt", "schleswig-holstein-hamburg", "thueringen"]}}
 ]

@@ -336,7 +336,7 @@ def join_roads(sources, target):
     return {'packed': packed_bytes, 'unpacked': unpacked, 'tiles': len(known), 'shared': shared}
 
 
-def join_countries(folder, regions, target, name, built):
+def join_countries(folder, regions, target, name, countries, built):
     """
     Joins the maps and roads of countries, or copies them if there is only one
 
@@ -346,6 +346,7 @@ def join_countries(folder, regions, target, name, built):
         - regions (list): the entries of the countries in the list of maps
         - target (Path): where the joined files go
         - name (str): the id of the joined map
+        - countries (str): the codes of the countries it holds, with commas
         - built (str): the build of the joined map
 
     Returns
@@ -365,7 +366,7 @@ def join_countries(folder, regions, target, name, built):
     boxes = [region['bbox'] for region in regions]
     return {
         'id': name,
-        'country': ','.join(region['country'] for region in regions),
+        'country': countries,
         'built': built,
         'bbox': [choose(box[side] for box in boxes) for side, choose in enumerate((min, min, max, max))],
         'boxes': boxes,

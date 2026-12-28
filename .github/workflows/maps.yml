@@ -18,7 +18,7 @@ concurrency: maps
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -30,7 +30,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci && pip install pyvalhalla==3.9.3
-      - run: df -h / && python make_release.py work release last-release.json
+      - name: Make room
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL && df -h /
+      - run: python -u make_release.py work release last-release.json
       - name: Publish
         run: |
           test -f release/regions.json || exit 0
