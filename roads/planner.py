@@ -74,5 +74,22 @@ def make_handler(tiles):
     return Handler
 
 
+class Planner(ThreadingHTTPServer):
+    """The server, which takes it calmly when the asker leaves"""
+
+
+    def handle_error(self, request, client_address):
+        """
+        Reports an error, unless the connection just ended
+
+        Arguments
+        ---------
+            - request (socket): the connection
+            - client_address (tuple): who asked
+        """
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
 if __name__ == '__main__':
-    ThreadingHTTPServer(('127.0.0.1', int(sys.argv[2])), make_handler(sys.argv[1])).serve_forever()
+    Planner(('127.0.0.1', int(sys.argv[2])), make_handler(sys.argv[1])).serve_forever()
