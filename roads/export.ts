@@ -23,6 +23,9 @@ const [tar, planner, cache, travelSites, counterSites, loopSites, build, out] = 
 const FILE_MARK = 0x424c5733;
 const EDGE_UNIT = 2 ** 25;
 const AT_ONCE = 8;
+/** The Netherlands and Belgium end before this longitude. Further east only motorways are reported. */
+const EAST_OF_CLOSURES = 8;
+const MOTORWAY_KPH = 90;
 const MATCH_OPTIONS = { searchRadiusM: 30, breakageDistanceM: 8000 };
 
 interface Piece { id: number; lengthM: number; speedKph: number; limitKph: number }
@@ -119,13 +122,24 @@ const index = ShortcutIndex.fromTar(tar) as unknown as {
   edges: { at(n: number): number };
   start: Uint32Array; under: Uint32Array; lengths: Uint32Array; speeds: Uint8Array;
 };
+/** Level 0 has the main roads in tiles of four degrees, level 1 the regional ones in tiles of one. All of Germany's would make the table huge. */
+const isEast = (edge: number) => {
+  const tileKey = edge % EDGE_UNIT;
+  const size = tileKey % 8 === 0 ? 4 : 1;
+  return (Math.floor(tileKey / 8) % (360 / size)) * size - 180 >= EAST_OF_CLOSURES;
+};
 for (const { tileKey, edgeCount } of index.tiles()) {
+  if (tileKey % 8 === 1 && isEast(tileKey)) continue;
   const ids = Float64Array.from({ length: edgeCount }, (_, i) => tileKey + i * EDGE_UNIT);
   index.shortcutSpeeds({ ids, speedKph: new Float64Array(edgeCount).fill(50) });
 }
 const shortcuts: { id: number; under: number[] }[] = [];
 for (let n = 0; n < index.shortcuts.size; n++) {
   const under: number[] = [];
+  if (isEast(index.shortcuts.at(n))) {
+    const speeds = index.under.subarray(index.start[n], index.start[n + 1]).map((edge) => index.speeds[edge] as number);
+    if (Math.max(...speeds) < MOTORWAY_KPH) continue;
+  }
   for (let p = index.start[n] as number; p < (index.start[n + 1] as number); p++) {
     const edge = index.under[p] as number;
     under.push(numberOf(index.edges.at(edge), index.lengths[edge] as number, index.speeds[edge] as number));

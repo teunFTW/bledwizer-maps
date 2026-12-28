@@ -13,7 +13,10 @@ on:
 permissions:
   contents: write
 
-concurrency: maps
+concurrency:
+  group: maps
+  # a run with older code is of no use any more
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   release:
