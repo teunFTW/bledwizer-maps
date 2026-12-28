@@ -1,23 +1,25 @@
 /**
- * Makes the table that ties Dutch traffic data to the roads of one map: which pieces of road every travel time and
- * road counter is on, and the router's shortcuts over those pieces.
+ * Makes the table that ties Dutch and Flemish traffic data to the roads of one map: which pieces of road every travel
+ * time and road counter is on, and the router's shortcuts over those pieces.
  *
  * The numbers of the measuring sites never change: the helper at home sends its values in the order of `sites.txt.gz`.
  * New sites come after those, and a site that is gone keeps its number without a road.
  *
- * node roads/export.ts <routing.tar> <planner address> <cache.sqlite> <travel-time sites.xml.gz> <counter sites.xml.gz> <build> <out>
+ * node roads/export.ts <routing.tar> <planner address> <cache.sqlite> <travel-time sites.xml.gz> <counter sites.xml.gz>
+ * <Flemish loops.xml> <build> <out>
  */
 import { createReadStream, readFileSync, writeFileSync } from "node:fs";
 import { createGunzip, gunzipSync, gzipSync } from "node:zlib";
 import { Matcher } from "./source/apps/traffic/src/matcher.ts";
-import { lineLengthM } from "./source/apps/traffic/src/polyline.ts";
-import { referenceSpeed } from "./source/apps/traffic/src/sources/detectors.ts";
+import { distanceToLineM, lineLengthM } from "./source/apps/traffic/src/polyline.ts";
+import { linkDetectors, MAX_LINK_M, MAX_SNAP_M, referenceSpeed, splitLink } from "./source/apps/traffic/src/sources/detectors.ts";
+import { mivCrossSections, type MivLane, parseMivLane } from "./source/apps/traffic/src/sources/miv.ts";
 import { parseDetectorSite, parseTravelTimeSite } from "./source/apps/traffic/src/sources/ndw.ts";
 import { ValhallaClient } from "./source/apps/traffic/src/valhalla.ts";
 import { streamRecords, type XmlNode } from "./source/apps/traffic/src/xml.ts";
 import { ShortcutIndex } from "./source/packages/valhalla-traffic/src/index.ts";
 
-const [tar, planner, cache, travelSites, counterSites, build, out] = process.argv.slice(2) as [string, string, string, string, string, string, string];
+const [tar, planner, cache, travelSites, counterSites, loopSites, build, out] = process.argv.slice(2) as [string, string, string, string, string, string, string, string];
 const FILE_MARK = 0x424c5733;
 const EDGE_UNIT = 2 ** 25;
 const AT_ONCE = 8;
@@ -79,6 +81,33 @@ await inParallel(detectors, async (site) => {
   placedCounters++;
   counters.set(site.id, { id: site.id, on: numberOf(edge.id, edge.lengthM, edge.speedKph, referenceSpeed(edge)), lanes: site.lanes });
 });
+
+// the Flemish loops: each measures the road up to halfway the next one, at most 1.5 km
+const loopLanes: MivLane[] = [];
+await streamRecords(createReadStream(loopSites), "meetpunt", (node) => { const lane = parseMivLane(node); if (lane) loopLanes.push(lane); });
+const sections = mivCrossSections(loopLanes).map((s) => ({ ...s, chain: s.carriageway }));
+const numberOfSection = new Map(sections.map((s, i) => [s.id, i]));
+interface Reach { section: number; at: number; on: number[] }
+const reaches: Reach[] = [];
+let placedLinks = 0;
+const links = linkDetectors(sections);
+const linked: (Reach[] | undefined)[] = links.map(() => undefined);
+await inParallel(links.map((link, i) => ({ link, i })), async ({ link, i }) => {
+  const options = { searchRadiusM: 20, breakageDistanceM: MAX_LINK_M + 1000 };
+  const match = await matcher.match({ coords: [link.from.position, link.to.position], options, expectedLengthM: link.distanceM });
+  if (!match?.edges.length) return;
+  // beside the loops is another road or the opposite carriageway
+  if ([link.from, link.to].some((end) => distanceToLineM(end.position, match.shape) > MAX_SNAP_M)) return;
+  placedLinks++;
+  const halves = splitLink(match);
+  const from = halves.from.edges.map((e) => numberOf(e.id, e.lengthM, e.speedKph, referenceSpeed(e)));
+  const to = halves.to.edges.map((e) => numberOf(e.id, e.lengthM, e.speedKph, referenceSpeed(e)));
+  linked[i] = [
+    { section: numberOfSection.get(link.from.id) as number, at: from[0] as number, on: from },
+    { section: numberOfSection.get(link.to.id) as number, at: to.at(-1) as number, on: to },
+  ];
+});
+for (const both of linked) if (both) reaches.push(...both);
 const travel = [...stretches.values()];
 const counted = [...counters.values()];
 
@@ -138,7 +167,18 @@ lists(counted.map((s) => s.lanes.flatMap((lane) => [Number(lane.speed), Number(l
 ints([shortcuts.length]);
 longs(shortcuts.map((s) => s.id));
 lists(shortcuts.map((s) => move(s.under)));
+// an app from before the Flemish loops stops reading here
+const laneIds = [...new Set(sections.flatMap((s) => s.lanes))];
+const laneNumbers = new Map(laneIds.map((id, i) => [id, i]));
+ints([laneIds.length]);
+for (const id of laneIds) text(id);
+ints([sections.length]);
+lists(sections.map((s) => s.lanes.map((id) => laneNumbers.get(id) as number)));
+ints([reaches.length]);
+ints(reaches.map((r) => r.section));
+ints(move(reaches.map((r) => r.at)));
+lists(reaches.map((r) => move(r.on)));
 const packed = gzipSync(Buffer.concat(parts), { level: 9 });
 writeFileSync(out, packed);
-console.log({ travelTimes: travelTimes.length, placedStretches, stretches: travel.length, detectors: detectors.length, placedCounters, counters: counted.length, pieces: pieces.length, shortcuts: shortcuts.length, packedBytes: packed.length });
+console.log({ travelTimes: travelTimes.length, placedStretches, stretches: travel.length, detectors: detectors.length, placedCounters, counters: counted.length, sections: sections.length, links: links.length, placedLinks, pieces: pieces.length, shortcuts: shortcuts.length, packedBytes: packed.length });
 process.exit(0);

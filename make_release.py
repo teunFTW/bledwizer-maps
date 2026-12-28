@@ -13,12 +13,15 @@ from join_maps import join_countries
 
 SOURCE = 'https://openwebmap.org/tiles/offline'
 TRAFFIC_SITES = 'https://opendata.ndw.nu'
+
+# its https certificate is for another name
+FLEMISH_LOOPS = 'http://miv.opendata.belfla.be/miv/configuratie/xml'
 HERE = Path(__file__).parent
 PORT = 8012
 ENDINGS = {'.pmtiles': 'mapBytes', '.pois.pmtiles': 'poisBytes', '.routing.tar.gz': 'routingGzBytes', '.search.sqlite': 'searchBytes'}
 
 # raise this when the same source has to give another release
-RECIPE = 1
+RECIPE = 2
 
 # GitHub takes files up to 2 GiB
 LARGEST_FILE = 2 ** 31 - 1
@@ -54,7 +57,7 @@ def fetch(address, target, size=None):
 
 def make_traffic_table(roads, table, built, work):
     """
-    Makes the table that ties Dutch traffic data to the roads of one map
+    Makes the table that ties Dutch and Flemish traffic data to the roads of one map
 
     Arguments
     ---------
@@ -80,7 +83,9 @@ def make_traffic_table(roads, table, built, work):
         sites = [work / f'{name}.xml.gz' for name in ('reistijden', 'snelheden_en_intensiteiten')]
         for site_file in sites:
             fetch(f'{TRAFFIC_SITES}/{site_file.name.removesuffix(".xml.gz")}_configuratie_meetlocaties.xml.gz', site_file)
-        command = ['node', '--no-warnings', HERE / 'roads' / 'export.ts', unpacked, f'http://127.0.0.1:{PORT}', cache, *sites, built, table]
+        loops = work / 'loops.xml'
+        fetch(FLEMISH_LOOPS, loops)
+        command = ['node', '--no-warnings', HERE / 'roads' / 'export.ts', unpacked, f'http://127.0.0.1:{PORT}', cache, *sites, loops, built, table]
         subprocess.run(command, check=True)
     finally:
         planner.kill()
