@@ -9,7 +9,6 @@ import time
 import urllib.request
 from pathlib import Path
 
-from chargers import make_lists
 from cut_tiles import cut
 from join_maps import join_countries
 
@@ -141,7 +140,6 @@ def main():
         return
     built = max(region['built'] for region in countries.values())[:16] + recipe[:8]
 
-    make_lists(target)
     regions = []
     for number, choice in enumerate(choices):
         parts = [countries[name] for name in names[number]]

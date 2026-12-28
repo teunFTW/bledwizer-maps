@@ -1,0 +1,54 @@
+name: chargers
+
+# apart from the maps, so the lists stay new when no new maps can be made
+on:
+  schedule:
+    # every Monday, early in the morning
+    - cron: '41 3 * * 1'
+  push:
+    branches: [main]
+    paths: ['chargers.py', '.github/workflows/chargers.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chargers
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # one country has nothing to do with the other, but both use the same release
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        country: [de, be]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -u chargers.py lists ${{ matrix.country }}
+        env:
+          ECOMOVEMENT_TOKEN: ${{ matrix.country == 'be' && secrets.ECOMOVEMENT_TOKEN || '' }}
+      - name: Publish
+        run: |
+          gh release view chargers > /dev/null 2>&1 ||
+            gh release create chargers --latest=false --title Chargers --notes 'Lists of chargers, renewed every week. Germany: Ladesäulenregister, Bundesnetzagentur, CC BY 4.0. Belgium: Eco-Movement, CC BY 4.0, changed, and © OpenStreetMap contributors, ODbL.'
+          gh release upload chargers lists/*.gz --clobber || { sleep 30; gh release upload chargers lists/*.gz --clobber; }
+      - name: Stay awake
+        run: |
+          # GitHub pauses a schedule after 60 days without a commit
+          test $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 25 * 86400 )) || exit 0
+          date -u +%Y-%m-%d > last-chargers.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add last-chargers.txt
+          git commit -m 'Keep renewing the charger lists'
+          git pull --rebase
+          git push

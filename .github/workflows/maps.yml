@@ -7,7 +7,7 @@ on:
   # other choices or another way of making them give other maps
   push:
     branches: [main]
-    paths: ['choices.json', '*.py', 'roads/**', 'package-lock.json', '.github/workflows/maps.yml']
+    paths: ['choices.json', '*.py', '!chargers.py', 'roads/**', 'package-lock.json', '.github/workflows/maps.yml']
   workflow_dispatch:
 
 permissions:
@@ -48,8 +48,8 @@ jobs:
           done
           gh release edit "$built" --draft=false --latest
           cp release/regions.json last-release.json
-          # the two before this one stay, for downloads that are under way
-          gh release list --limit 50 --json tagName,isDraft,createdAt --jq '[.[] | select(.isDraft | not)] | sort_by(.createdAt) | reverse | .[3:][] | .tagName' |
+          # the two before this one stay, for downloads that are under way. The chargers have a release of their own
+          gh release list --limit 50 --json tagName,isDraft,createdAt --jq '[.[] | select((.isDraft | not) and .tagName != "chargers")] | sort_by(.createdAt) | reverse | .[3:][] | .tagName' |
             while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
       - name: Remember the release
         run: |
@@ -59,4 +59,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add last-check.txt $(test -f last-release.json && echo last-release.json)
           git commit -m 'Check for newer maps' || exit 0
+          git pull --rebase
           git push
