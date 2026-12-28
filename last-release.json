@@ -1,0 +1,90 @@
+{
+ "built": "20261227T160918Z847aa993",
+ "recipe": "847aa9935146c5673c980c4c1ebb54dba992f95c2ca794eed2bf193a953ba2ba",
+ "sources": [
+  "belgie.20261227T160918Z8b357ee6",
+  "nederland.20261227T160901Z932fe970"
+ ],
+ "regions": [
+  {
+   "id": "nederland",
+   "country": "nl",
+   "built": "20261227T160918Z847aa993",
+   "bbox": [
+    3.3,
+    50.7,
+    7.3,
+    53.6
+   ],
+   "boxes": [
+    [
+     3.3,
+     50.7,
+     7.3,
+     53.6
+    ]
+   ],
+   "mapBytes": 715341142,
+   "poisBytes": 26577369,
+   "routingBytes": 2006804480,
+   "routingGzBytes": 807949761,
+   "name": "Nederland",
+   "searchBytes": 457310208,
+   "searchFormat": 2,
+   "extraFiles": [
+    {
+     "name": "roads.bin",
+     "bytes": 22982338
+    }
+   ],
+   "replaces": [
+    "nederland-belgie"
+   ]
+  },
+  {
+   "id": "nederland-belgie",
+   "country": "nl,be",
+   "built": "20261227T160918Z847aa993",
+   "bbox": [
+    2.5,
+    49.4,
+    7.3,
+    53.6
+   ],
+   "boxes": [
+    [
+     3.3,
+     50.7,
+     7.3,
+     53.6
+    ],
+    [
+     2.5,
+     49.4,
+     6.5,
+     51.6
+    ]
+   ],
+   "mapBytes": 983880143,
+   "poisBytes": 33091419,
+   "routingBytes": 2505349120,
+   "routingGzBytes": 1025339279,
+   "name": "Nederland + België",
+   "searchBytes": 457310208,
+   "searchFormat": 2,
+   "extraFiles": [
+    {
+     "name": "roads.bin",
+     "bytes": 31587150
+    },
+    {
+     "name": "belgie.search.sqlite",
+     "bytes": 260571136
+    }
+   ],
+   "replaces": [
+    "nederland"
+   ]
+  }
+ ]
+}
