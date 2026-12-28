@@ -35,6 +35,7 @@ jobs:
           python-version: '3.12'
       - run: python -u chargers.py lists ${{ matrix.country }}
         env:
+          # a secret of this repository, only for the list of Belgium
           ECOMOVEMENT_TOKEN: ${{ matrix.country == 'be' && secrets.ECOMOVEMENT_TOKEN || '' }}
       - name: Publish
         run: |
