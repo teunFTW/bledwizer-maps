@@ -396,7 +396,7 @@ def dutch_zones_and_parks(today):
         fare = prices.get((row['areamanagerid'], row['regulationid']), [])
         shape = shapes.get(area, '')
         if use in (PAID, DISC) and 'POLYGON' in shape:
-            zone = zones.setdefault((area, use), {'code': area[1], 'name': names.get(area, ''), 'disc': use == DISC, 'rings': rings_of(shape), 'fare': []})
+            zone = zones.setdefault((area, use), {'code': area[1], 'city': area[0], 'name': names.get(area, ''), 'disc': use == DISC, 'rings': rings_of(shape), 'fare': []})
             zone['fare'] = sorted(zone['fare'] + [window for window in fare if window not in zone['fare']])
         elif use in KINDS:
             at = doors.get(area)
@@ -547,7 +547,7 @@ def write(target, country, source, parks, zones):
         for row in range(math.floor(min(latitudes) / SQUARE), math.floor(max(latitudes) / SQUARE) + 1):
             for column in range(math.floor(min(longitudes) / SQUARE), math.floor(max(longitudes) / SQUARE) + 1):
                 inside[row * ROWS + column].append(number)
-        database.execute('INSERT INTO zone VALUES (?, ?)', (number, pack([zone['code'], zone['name'], zone['disc'], number_of(zone['fare']), zone['rings']])))
+        database.execute('INSERT INTO zone VALUES (?, ?)', (number, pack([zone['code'], zone['name'], zone['disc'], number_of(zone['fare']), zone['rings'], zone['city']])))
     database.executemany('INSERT INTO cell VALUES (?, ?, ?)', ((key, pack(rows[key]), json.dumps(inside[key])) for key in sorted(set(rows) | set(inside))))
     database.executemany('INSERT INTO fare VALUES (?, ?)', ((number, fare) for fare, number in known.items()))
     database.executemany('INSERT INTO meta VALUES (?, ?)', (('made', date.today().isoformat()), ('source', source)))
