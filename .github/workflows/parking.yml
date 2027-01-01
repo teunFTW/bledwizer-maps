@@ -1,0 +1,52 @@
+name: parking
+
+# apart from the maps and the chargers, so one that fails leaves the others alone
+on:
+  schedule:
+    # every Tuesday, early in the morning
+    - cron: '41 3 * * 2'
+  push:
+    branches: [main]
+    paths: ['parking.py', '.github/workflows/parking.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parking
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      # the countries share the release and the service of OpenStreetMap
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        country: [nl, be, de]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -u parking.py lists ${{ matrix.country }}
+      - name: Publish
+        run: |
+          gh release view parking > /dev/null 2>&1 ||
+            gh release create parking --latest=false --title Parking --notes 'Car parks, and paid parking zones of the Netherlands, renewed every week. © OpenStreetMap contributors, ODbL. Netherlands also: RDW, CC0.'
+          gh release upload parking lists/*.sqlite --clobber || { sleep 30; gh release upload parking lists/*.sqlite --clobber; }
+      - name: Stay awake
+        run: |
+          # GitHub pauses a schedule after 60 days without a commit
+          test $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 25 * 86400 )) || exit 0
+          date -u +%Y-%m-%d > last-parking.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add last-parking.txt
+          git commit -m 'Keep renewing the parking lists'
+          git pull --rebase
+          git push
